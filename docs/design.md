@@ -9,8 +9,11 @@ external dependencies and no nodus-lang requirement.
 ### What it is not
 
 This package does **not** implement the A2A 1.0.0 wire protocol (HTTP+JSON/REST,
-Agent Card, tool-call dispatch). That implementation exists on GitHub at the
-`v0.0.1-a2a-adapter` tag and is preserved for reference.
+Agent Card, tool-call dispatch). That implementation is maintained and published
+separately as [`nodus-a2a-wire`](https://github.com/Masterplanner25/nodus-a2a-wire)
+(PyPI `nodus-a2a-wire`, module `nodus_a2a_wire`, so installing it does not replace
+this package's `nodus_a2a`). In this repo's history it is commit `10746ce`, the
+last commit before the AgentCoordinator replaced it.
 
 ---
 

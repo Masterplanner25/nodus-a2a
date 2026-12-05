@@ -17,8 +17,11 @@ Initial release of the AgentCoordinator coordination layer.
 
 > **Note:** An earlier iteration of this repo contained an A2A 1.0.0 wire
 > protocol adapter (HTTP+JSON/REST server, Agent Card, tool-call dispatch).
-> That implementation is preserved on GitHub at the `v0.0.1-a2a-adapter`
-> tag. This release replaces it with the coordination primitives below,
+> That implementation is maintained and published separately as
+> [`nodus-a2a-wire`](https://github.com/Masterplanner25/nodus-a2a-wire)
+> (PyPI `nodus-a2a-wire`, module `nodus_a2a_wire`); in this repo's history it is
+> commit `10746ce`. (This note used to point at a `v0.0.1-a2a-adapter` tag, which
+> was never created.) This release replaces it with the coordination primitives below,
 > which have no external dependencies and no nodus-lang requirement.
 
 ### Added
