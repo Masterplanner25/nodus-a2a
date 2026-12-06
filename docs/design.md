@@ -31,7 +31,7 @@ this package does not import `nodus` or any nodus-lang companion package.
 
 ### D3 — Thread-safe by default
 
-`AgentRegistry` and `DeadLetterService` use `threading.Lock`. No external
+`AgentRegistry`, `DeadLetterService` and `StuckRunWatchdog` use `threading.Lock`. No external
 synchronisation required.
 
 ### D4 — Capability matching is exact-set intersection
@@ -49,9 +49,12 @@ measures or infers load. Agents call `update_load()` themselves.
 Stores entries in memory. For durable dead-letter persistence, back it with
 `nodus-store-sql`'s `JobStore` at the application layer.
 
-### D7 — StuckRunWatchdog polling is caller-driven
+### D7 — StuckRunWatchdog polling is caller-driven or threaded
 
-`check_once()` is a single scan. The application decides the poll interval.
+`check_once()` is a single scan, so the application can decide when to poll.
+`start()` instead runs it every `check_interval_seconds` (default 30) on a daemon
+thread until `stop()`. A stuck run stays tracked until `complete()`, so its
+`on_stuck` callback fires on every scan.
 
 ---
 

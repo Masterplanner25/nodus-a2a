@@ -51,8 +51,7 @@ before merge. `ruff check .` is not clean today (one unused import in
 ## Version: one place
 
 `pyproject.toml` (`version =`). There is no `__version__` and no test pins the
-version. `README.md` and `llms.txt` state it in prose (`llms.txt` still says "not yet
-published", which is stale).
+version. `README.md` and `llms.txt` state it in prose.
 
 ## Release
 
