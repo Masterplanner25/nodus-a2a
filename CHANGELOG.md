@@ -29,7 +29,7 @@ Initial release of the AgentCoordinator coordination layer.
 - **AgentRegistry** — thread-safe registry of agents keyed by `agent_id`.
   Stores `AgentCapabilitySet` (capabilities list, load 0–1, health status).
   `find_capable(caps)` returns agents sorted by load, excluding `UNAVAILABLE`.
-  `update_load`, `deregister`, `get`, `len`.
+  `update_load`, `update_health`, `deregister`, `get`, `list_all`, `len`.
 
 - **AgentCoordinator** — decides `ExecutionMode.LOCAL` vs `DELEGATE` for a
   `DelegationRequest`. Selects the lowest-load capable agent via `select_agent`.
@@ -45,11 +45,11 @@ Initial release of the AgentCoordinator coordination layer.
 
 - **StuckRunWatchdog** — tracks in-flight runs by ID; `check_once()` returns
   run IDs that have exceeded `timeout_seconds` and fires the `on_stuck`
-  callback for each.
+  callback for each. `start()`/`stop()` run the check on a background thread.
 
 - **23 tests** in `tests/test_a2a.py` covering all five components.
 
 - **No external dependencies** — stdlib only (`threading`, `dataclasses`,
   `datetime`, `uuid`, `logging`).
 
-[0.1.0]: https://github.com/Masterplanner25/nodus-a2a/releases/tag/v0.1.0
+[0.1.0]: https://pypi.org/project/nodus-a2a/0.1.0/

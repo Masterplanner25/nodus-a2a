@@ -3,8 +3,11 @@
 **Agent-to-Agent coordination primitives for Nodus AI systems.**
 
 `nodus-a2a` provides the coordination layer between agents: capability-based
-routing, load-aware delegation, dead-letter recovery, and stuck-run detection.
+routing, load-aware delegation, dead-letter recording, and stuck-run detection.
 No external dependencies — stdlib only.
+
+It does not implement the A2A wire protocol (HTTP, Agent Card, tool dispatch);
+that is [`nodus-a2a-wire`](https://github.com/Masterplanner25/nodus-a2a-wire).
 
 > **Status:** v0.1.0 — published on [PyPI](https://pypi.org/project/nodus-a2a/).
 
@@ -22,11 +25,11 @@ pip install nodus-a2a
 
 | Component | Purpose |
 |---|---|
-| `AgentRegistry` | Thread-safe registry of agents with capability declarations and load |
-| `AgentCoordinator` | Decides LOCAL vs DELEGATE execution; selects the best available agent |
+| `AgentRegistry` | Thread-safe registry of agents with capability declarations, health and load |
+| `AgentCoordinator` | Decides LOCAL vs DELEGATE execution; selects the lowest-load capable agent |
 | `DelegationRequest` / `DelegationResult` | Typed delegation envelopes |
-| `DeadLetterService` | Records failed delegations; supports replay and drain |
-| `StuckRunWatchdog` | Tracks in-flight runs; fires a callback when timeout elapses |
+| `DeadLetterService` | Records failed delegations; mark replayed, list and drain |
+| `StuckRunWatchdog` | Tracks in-flight runs; fires a callback when a run exceeds its timeout |
 
 ---
 
@@ -57,24 +60,43 @@ req = DelegationRequest(
     operation={"type": "flow.run", "flow": "my-flow"},
     required_capabilities=["flow.run"],
     requesting_agent_id="memory-agent",
+    user_id="alice",
 )
 
-mode = coordinator.decide_mode(req)        # ExecutionMode.DELEGATE
-target = coordinator.select_agent(req)     # flow-agent (lowest load with capability)
+mode = coordinator.decide_mode(req)
+target = coordinator.select_agent(req)
+print(mode, target.agent_id)
 ```
+
+Output:
+
+```
+delegate flow-agent
+```
+
+`ExecutionMode.LOCAL` and `ExecutionMode.DELEGATE` are the strings `"local"` and
+`"delegate"`.
 
 ---
 
 ## AgentRegistry
 
 ```python
-registry = AgentRegistry()
-registry.register(agent)
-registry.update_load("agent-id", 0.7)     # returns False if unknown
-registry.deregister("agent-id")
+agent = AgentCapabilitySet(agent_id="agent-id", capabilities=["cap.a", "cap.b"])
+registry.register(agent)                  # register or replace; sets last_seen
+registry.update_load("agent-id", 0.7)     # clamped to 0.0-1.0; False if unknown
+registry.update_health("agent-id", AgentHealthStatus.DEGRADED)   # False if unknown
 registry.get("agent-id")                  # AgentCapabilitySet | None
-registry.find_capable(["cap.a", "cap.b"]) # sorted by load, UNAVAILABLE excluded
-len(registry)
+registry.find_capable(["cap.a", "cap.b"]) # agents with ALL caps, sorted by load, UNAVAILABLE excluded
+registry.find_capable(["cap.a"], exclude_degraded=True)   # HEALTHY only
+registry.list_all()
+print(len(registry), registry.deregister("agent-id"))
+```
+
+Output:
+
+```
+3 True
 ```
 
 ---
@@ -82,38 +104,79 @@ len(registry)
 ## AgentCoordinator
 
 ```python
-coordinator = AgentCoordinator(registry, local_agent_id="my-agent")
-mode = coordinator.decide_mode(request)    # ExecutionMode.LOCAL or DELEGATE
-agent = coordinator.select_agent(request)  # AgentCapabilitySet | None (lowest load)
+coordinator = AgentCoordinator(registry, local_agent_id="memory-agent")
+mode = coordinator.decide_mode(req)    # "local" or "delegate"
+agent = coordinator.select_agent(req)  # AgentCapabilitySet | None (lowest load, never the local agent)
 ```
+
+`decide_mode()` returns:
+
+- `LOCAL` if `local_agent_id` is not in the registry;
+- `DELEGATE` if the local agent lacks any required capability;
+- `DELEGATE` if another capable agent's load is below 80% of the local agent's;
+- `LOCAL` otherwise.
+
+It does not look at the local agent's own health status. `select_agent()`
+returns `None` when no other capable, available agent exists. The `event_bus`
+constructor argument is accepted and stored but not used.
 
 ---
 
 ## DeadLetterService
 
 ```python
-dlq = DeadLetterService(on_record=my_alert_fn)
-dlq.record(request, result)
-dlq.list()                # all entries
-dlq.list(replayed=True)
-dlq.mark_replayed(req_id) # True if found
-dlq.drain()               # removes all; returns count
+from nodus_a2a import DeadLetterService, DelegationResult
+
+dlq = DeadLetterService(on_record=lambda entry: print("dead letter:", entry.result.error))
+dlq.record(req, DelegationResult(request_id=req.id, success=False, error="timeout"))
+print(len(dlq.list()))           # all entries
+print(len(dlq.list(replayed=True)))
+print(dlq.mark_replayed(req.id)) # True if found
+print(dlq.drain())               # removes all; returns count
 ```
+
+Output:
+
+```
+dead letter: timeout
+1
+0
+True
+1
+```
+
+Entries live in memory only. An exception raised by `on_record` is swallowed.
 
 ---
 
 ## StuckRunWatchdog
 
 ```python
+import logging
+from nodus_a2a import StuckRunWatchdog
+
+logger = logging.getLogger("a2a")
 watchdog = StuckRunWatchdog(
     timeout_seconds=300,
+    check_interval_seconds=30.0,
     on_stuck=lambda run_id: logger.warning("stuck: %s", run_id),
 )
 watchdog.track("run-abc")
-watchdog.complete("run-abc")
 stuck = watchdog.check_once()   # list of stuck IDs; fires on_stuck for each
-len(watchdog)
+print(stuck, len(watchdog))
+watchdog.complete("run-abc")    # True if it was tracked
 ```
+
+Output:
+
+```
+[] 1
+```
+
+`check_once()` is a single scan. `start()` runs it every
+`check_interval_seconds` on a daemon thread; `stop()` ends that thread. A stuck
+run stays tracked, so `on_stuck` fires for it on every scan until `complete()`
+is called. Without `on_stuck`, stuck runs are logged as warnings.
 
 ---
 
@@ -122,7 +185,7 @@ len(watchdog)
 | Status | Eligible for delegation? |
 |---|---|
 | `HEALTHY` | Yes |
-| `DEGRADED` | Yes (deprioritised by load sort) |
+| `DEGRADED` | Yes, ranked by load like a healthy agent; excluded by `find_capable(..., exclude_degraded=True)` |
 | `UNAVAILABLE` | No — excluded from `find_capable` |
 
 ---
@@ -131,7 +194,8 @@ len(watchdog)
 
 - **No external dependencies.** Five modules; stdlib only (`threading`,
   `dataclasses`, `datetime`, `uuid`, `logging`).
-- **Thread-safe.** `AgentRegistry` and `DeadLetterService` use `threading.Lock`.
+- **Thread-safe.** `AgentRegistry`, `DeadLetterService` and `StuckRunWatchdog`
+  use `threading.Lock`.
 - **No nodus-lang dependency.** Coordinates agents; does not execute Nodus scripts.
 
 See `docs/design.md` for design decisions.
