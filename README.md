@@ -148,7 +148,9 @@ True
 1
 ```
 
-Entries live in memory only. An exception raised by `on_record` is swallowed.
+Entries live in memory only. If `on_record` raises, the entry is still recorded
+and the exception is logged as a warning, with its traceback, on the
+`nodus_a2a.deadletter` logger; it is not raised to the caller of `record()`.
 
 ---
 
