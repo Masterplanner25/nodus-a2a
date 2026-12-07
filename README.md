@@ -111,12 +111,14 @@ agent = coordinator.select_agent(req)  # AgentCapabilitySet | None (lowest load,
 
 `decide_mode()` returns:
 
-- `LOCAL` if `local_agent_id` is not in the registry;
+- if `local_agent_id` is not in the registry, or is `UNAVAILABLE`: `DELEGATE` when
+  another agent can handle the work, `LOCAL` when none can;
 - `DELEGATE` if the local agent lacks any required capability;
 - `DELEGATE` if another capable agent's load is below 80% of the local agent's;
 - `LOCAL` otherwise.
 
-It does not look at the local agent's own health status. `select_agent()`
+A `DEGRADED` local agent still counts as able to take the work, as in
+`find_capable()`; both use `AgentCapabilitySet.can_handle()`. `select_agent()`
 returns `None` when no other capable, available agent exists. The `event_bus`
 constructor argument is accepted and stored but not used.
 

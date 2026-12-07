@@ -41,6 +41,21 @@ class AgentCapabilitySet:
     def has_capability(self, capability: str) -> bool:
         return capability in self.capabilities
 
+    def can_handle(
+        self, required_capabilities: list[str], *, exclude_degraded: bool = False
+    ) -> bool:
+        """Whether this agent can take work needing *required_capabilities*.
+
+        Available (not UNAVAILABLE; with *exclude_degraded*, HEALTHY only) and
+        holding every capability. The one rule: ``AgentRegistry.find_capable``
+        and ``AgentCoordinator.decide_mode`` both use it (#8).
+        """
+        if not self.is_available:
+            return False
+        if exclude_degraded and self.health_status != AgentHealthStatus.HEALTHY:
+            return False
+        return set(required_capabilities).issubset(self.capabilities)
+
 
 class AgentRegistry:
     """Thread-safe registry of agent capability sets.
@@ -76,14 +91,11 @@ class AgentRegistry:
         exclude_degraded: bool = False,
     ) -> list[AgentCapabilitySet]:
         """Return agents that have ALL required capabilities, sorted by load (ascending)."""
-        cap_set = set(required_capabilities)
         with self._lock:
             candidates = list(self._agents.values())
         result = [
             a for a in candidates
-            if a.is_available
-            and (not exclude_degraded or a.health_status == AgentHealthStatus.HEALTHY)
-            and cap_set.issubset(set(a.capabilities))
+            if a.can_handle(required_capabilities, exclude_degraded=exclude_degraded)
         ]
         result.sort(key=lambda a: a.load)
         return result
