@@ -120,7 +120,8 @@ agent = coordinator.select_agent(req)  # AgentCapabilitySet | None (lowest load,
 A `DEGRADED` local agent still counts as able to take the work, as in
 `find_capable()`; both use `AgentCapabilitySet.can_handle()`. `select_agent()`
 returns `None` when no other capable, available agent exists. The `event_bus`
-constructor argument is accepted and stored but not used.
+constructor argument is deprecated: it was never used, passing one raises a
+`DeprecationWarning`, and it will be removed in a later minor release.
 
 ---
 
