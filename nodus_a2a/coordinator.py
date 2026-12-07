@@ -38,31 +38,35 @@ class AgentCoordinator:
     def decide_mode(self, request: DelegationRequest) -> str:
         """Return ``ExecutionMode.LOCAL`` or ``ExecutionMode.DELEGATE``.
 
-        Returns LOCAL when:
-        - The local agent has all required capabilities
-        - No other capable, lower-load agent is available
+        Whether the local agent can take the work is
+        ``AgentCapabilitySet.can_handle``, the rule ``find_capable`` uses: available
+        (DEGRADED counts) and holding every required capability.
 
-        Returns DELEGATE when:
-        - The local agent lacks required capabilities, OR
-        - A more suitable (lower-load) agent is available
+        - Local agent unregistered or UNAVAILABLE: DELEGATE if another agent can
+          handle it, else LOCAL (nothing to delegate to). Before #8 this was
+          always LOCAL, so work stayed on an agent marked unable to run it.
+        - Local agent lacks a required capability: DELEGATE.
+        - Another capable agent's load is below 80% of the local agent's:
+          DELEGATE.
+        - Otherwise LOCAL.
         """
+        caps = request.required_capabilities
         local = self._registry.get(self._local_agent_id)
-        if local is None:
-            return ExecutionMode.LOCAL
-
-        has_all = all(
-            local.has_capability(c) for c in request.required_capabilities
-        )
-        if not has_all:
+        external = self._external_candidates(caps)
+        if local is None or not local.is_available:
+            return ExecutionMode.DELEGATE if external else ExecutionMode.LOCAL
+        if not local.can_handle(caps):
             return ExecutionMode.DELEGATE
-
-        # Check if a better (lower-load) agent is available
-        candidates = self._registry.find_capable(request.required_capabilities)
-        external = [a for a in candidates if a.agent_id != self._local_agent_id]
         if external and external[0].load < local.load * 0.8:
             return ExecutionMode.DELEGATE
-
         return ExecutionMode.LOCAL
+
+    def _external_candidates(self, required_capabilities: list[str]) -> list[AgentCapabilitySet]:
+        """Agents other than the local one that can handle the work, by load."""
+        return [
+            a for a in self._registry.find_capable(required_capabilities)
+            if a.agent_id != self._local_agent_id
+        ]
 
     def select_agent(
         self,
@@ -72,8 +76,7 @@ class AgentCoordinator:
 
         Returns None if no capable agent is available (caller should fail-local).
         """
-        candidates = self._registry.find_capable(request.required_capabilities)
-        external = [a for a in candidates if a.agent_id != self._local_agent_id]
+        external = self._external_candidates(request.required_capabilities)
         if not external:
             return None
         return external[0]  # lowest-load capable agent

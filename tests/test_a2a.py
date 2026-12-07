@@ -125,6 +125,56 @@ def test_decide_mode_local_no_local_registered():
     assert mode == ExecutionMode.LOCAL
 
 
+# closes: #8
+def test_decide_mode_delegates_when_local_is_unregistered_and_another_can():
+    r = AgentRegistry()
+    r.register(_agent("specialist", ["flow.run"], load=0.0))
+    coord = AgentCoordinator(r, local_agent_id="local")
+    assert coord.decide_mode(_request(["flow.run"])) == ExecutionMode.DELEGATE
+    assert coord.select_agent(_request(["flow.run"])).agent_id == "specialist"
+
+
+# closes: #8
+def test_decide_mode_delegates_when_local_is_unavailable_and_another_can():
+    r = AgentRegistry()
+    r.register(_agent("local", ["flow.run"], health=AgentHealthStatus.UNAVAILABLE))
+    r.register(_agent("specialist", ["flow.run"], load=0.9))
+    coord = AgentCoordinator(r, local_agent_id="local")
+    assert coord.decide_mode(_request(["flow.run"])) == ExecutionMode.DELEGATE
+
+
+# closes: #8
+def test_decide_mode_stays_local_when_local_is_unavailable_and_none_can():
+    r = AgentRegistry()
+    r.register(_agent("local", ["flow.run"], health=AgentHealthStatus.UNAVAILABLE))
+    r.register(_agent("other", ["memory.read"]))
+    coord = AgentCoordinator(r, local_agent_id="local")
+    assert coord.decide_mode(_request(["flow.run"])) == ExecutionMode.LOCAL
+
+
+# closes: #8
+def test_a_degraded_local_agent_still_takes_the_work():
+    # DEGRADED is available, as in find_capable's default (decided 2026-12-06).
+    r = AgentRegistry()
+    r.register(_agent("local", ["flow.run"], load=0.5, health=AgentHealthStatus.DEGRADED))
+    r.register(_agent("specialist", ["flow.run"], load=0.5))
+    coord = AgentCoordinator(r, local_agent_id="local")
+    assert coord.decide_mode(_request(["flow.run"])) == ExecutionMode.LOCAL
+
+
+# closes: #8
+@pytest.mark.parametrize("health", [AgentHealthStatus.HEALTHY, AgentHealthStatus.DEGRADED,
+                                    AgentHealthStatus.UNAVAILABLE])
+@pytest.mark.parametrize("caps", [["flow.run"], ["flow.run", "memory.read"]])
+def test_find_capable_and_can_handle_are_one_rule(health, caps):
+    agent = _agent("a", ["flow.run"], health=health)
+    r = AgentRegistry()
+    r.register(agent)
+    for exclude in (False, True):
+        listed = agent in r.find_capable(caps, exclude_degraded=exclude)
+        assert listed == agent.can_handle(caps, exclude_degraded=exclude)
+
+
 def test_select_agent_returns_lowest_load():
     r = AgentRegistry()
     r.register(_agent("heavy", load=0.9))

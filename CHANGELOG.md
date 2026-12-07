@@ -20,6 +20,16 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   file listed; Python 3.11, 3.12 and 3.13 are declared, as CI tests them; keywords,
   `Typing :: Typed` and Changelog/Issues links are added.
 
+### Fixed
+
+- **#8: `decide_mode()` delegates when the local agent is unregistered or `UNAVAILABLE`
+  and another agent can handle the work.** It returned `LOCAL` in both cases, so work
+  stayed on an agent the registry itself would not offer, while `select_agent()` named
+  a capable one. Whether an agent can take work is now one rule,
+  `AgentCapabilitySet.can_handle()`, used by `find_capable()` and `decide_mode()`; a
+  `DEGRADED` agent still counts as able. **Not additive:** callers that relied on
+  `LOCAL` in those cases now get `DELEGATE`.
+
 ---
 
 ## [0.1.0] — 2026-05-30
