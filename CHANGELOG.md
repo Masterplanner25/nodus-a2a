@@ -47,6 +47,13 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a reported run no longer counts in `len()`, `complete()` on it returns `False`,
   and code that relied on repeat calls must `track()` the run again.
 
+- **#11: an exception raised by `DeadLetterService`'s `on_record` callback is logged.**
+  It was swallowed with no trace, so a persistence callback that failed on every call
+  failed silently. It is now logged as a warning with its traceback on the
+  `nodus_a2a.deadletter` logger; the entry is still recorded and nothing is raised.
+  `on_stuck` failures in `StuckRunWatchdog` now carry their traceback too; both go
+  through one helper.
+
 ---
 
 ## [0.1.0] — 2026-05-30

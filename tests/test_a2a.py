@@ -329,3 +329,49 @@ def test_watchdog_complete_removes_from_tracking():
     w.complete("run-1")
     found = w.check_once()
     assert "run-1" not in found
+
+
+# ── User callbacks (#11) ──────────────────────────────────────────────────────
+# DeadLetterService swallowed an on_record exception with no trace, while the
+# watchdog logged its on_stuck failures. Both go through call_user_callback.
+
+
+def _boom(*args):
+    raise RuntimeError("callback broke")
+
+
+# closes: #11
+def test_a_failing_on_record_is_logged_and_the_entry_kept(caplog):
+    dlq = DeadLetterService(on_record=_boom)
+    req = _request()
+    with caplog.at_level("WARNING", logger="nodus_a2a.deadletter"):
+        dlq.record(req, DelegationResult(req.id, success=False, error="timeout"))
+    assert len(dlq) == 1
+    (rec,) = [r for r in caplog.records if r.name == "nodus_a2a.deadletter"]
+    assert "on_record callback failed" in rec.getMessage()
+    assert rec.exc_info and "callback broke" in str(rec.exc_info[1])
+
+
+# closes: #11
+def test_a_failing_on_stuck_is_logged_with_its_traceback(caplog):
+    w = StuckRunWatchdog(timeout_seconds=-1, on_stuck=_boom)
+    w.track("run-1")
+    time.sleep(0.01)
+    with caplog.at_level("WARNING", logger="nodus_a2a.watchdog"):
+        assert w.check_once() == ["run-1"]
+    (rec,) = [r for r in caplog.records if r.name == "nodus_a2a.watchdog"]
+    assert "on_stuck callback failed" in rec.getMessage()
+    assert rec.exc_info and "callback broke" in str(rec.exc_info[1])
+
+
+# closes: #11
+def test_no_module_swallows_an_exception_silently():
+    # Asserted on the source: a behaviour test passes on whichever module is
+    # already right. A callback goes through call_user_callback, which logs.
+    import pathlib
+    import re
+
+    package = pathlib.Path(__file__).resolve().parents[1] / "nodus_a2a"
+    silent = re.compile(r"except[^\n]*:\s*\n\s*pass\b")
+    offenders = [p.name for p in package.glob("*.py") if silent.search(p.read_text(encoding="utf-8"))]
+    assert offenders == [], f"except ...: pass in {offenders}"

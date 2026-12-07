@@ -6,6 +6,8 @@ import threading
 from datetime import datetime, timezone, timedelta
 from typing import Callable, Optional
 
+from ._callbacks import call_user_callback
+
 logger = logging.getLogger(__name__)
 
 
@@ -67,10 +69,7 @@ class StuckRunWatchdog:
             for run_id in stuck:
                 del self._runs[run_id]
         for run_id in stuck:
-            try:
-                self._on_stuck(run_id)
-            except Exception as exc:
-                logger.warning("[Watchdog] on_stuck callback failed: %s", exc)
+            call_user_callback(logger, "on_stuck", self._on_stuck, run_id)
         return stuck
 
     def start(self) -> None:
