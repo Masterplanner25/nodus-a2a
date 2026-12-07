@@ -175,6 +175,23 @@ def test_find_capable_and_can_handle_are_one_rule(health, caps):
         assert listed == agent.can_handle(caps, exclude_degraded=exclude)
 
 
+# closes: #9
+def test_passing_an_event_bus_warns_that_it_is_ignored():
+    # It was stored and never read: a caller expecting events got none, silently.
+    with pytest.warns(DeprecationWarning, match="event_bus=.*ignored"):
+        AgentCoordinator(AgentRegistry(), local_agent_id="local", event_bus=object())
+
+
+# closes: #9
+def test_no_event_bus_means_no_warning():
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        AgentCoordinator(AgentRegistry(), local_agent_id="local")
+        AgentCoordinator(AgentRegistry(), local_agent_id="local", event_bus=None)
+
+
 def test_select_agent_returns_lowest_load():
     r = AgentRegistry()
     r.register(_agent("heavy", load=0.9))

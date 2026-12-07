@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import warnings
 from typing import Optional
 
 from .delegation import DelegationRequest
@@ -21,7 +22,12 @@ class AgentCoordinator:
     Args:
         registry:        Registry of available agents.
         local_agent_id:  This agent's own ID (excluded from delegation targets).
-        event_bus:       Optional event bus for emitting coordination events.
+        event_bus:       Deprecated and ignored. It was stored and never used, so a
+                         bus passed here never received an event (#9). Passing
+                         one warns; the parameter goes in a later minor. To
+                         publish decisions, call your bus (for example
+                         nodus-events' ``EventBus.publish``) around
+                         ``decide_mode()``.
     """
 
     def __init__(
@@ -33,7 +39,14 @@ class AgentCoordinator:
     ) -> None:
         self._registry = registry
         self._local_agent_id = local_agent_id
-        self._event_bus = event_bus
+        if event_bus is not None:
+            warnings.warn(
+                "AgentCoordinator(event_bus=...) is ignored: no event was ever "
+                "published to it. The parameter will be removed in a later minor "
+                "release; publish decisions from your own code instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
 
     def decide_mode(self, request: DelegationRequest) -> str:
         """Return ``ExecutionMode.LOCAL`` or ``ExecutionMode.DELEGATE``.

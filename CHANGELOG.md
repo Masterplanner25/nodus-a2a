@@ -20,6 +20,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   file listed; Python 3.11, 3.12 and 3.13 are declared, as CI tests them; keywords,
   `Typing :: Typed` and Changelog/Issues links are added.
 
+### Deprecated
+
+- **#9: `AgentCoordinator(event_bus=...)`.** The argument was stored and never read, so
+  a bus passed in never received an event, though the docstring promised
+  "coordination events". Passing a bus now raises a `DeprecationWarning`; the
+  parameter will be removed in a later minor release. Publish decisions from your own
+  code around `decide_mode()`, for example with nodus-events' `EventBus`.
+
 ### Fixed
 
 - **#8: `decide_mode()` delegates when the local agent is unregistered or `UNAVAILABLE`
