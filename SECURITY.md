@@ -2,6 +2,8 @@
 
 ## Supported versions
 
+Fixes go into a new release of the latest minor version. They are not backported.
+
 | Version | Supported |
 |---|---|
 | 0.1.x | Yes |
@@ -18,6 +20,6 @@ Include:
 - Potential impact
 - Any suggested fix (optional)
 
-You will receive a response within 72 hours. If confirmed, a patch release
+You will receive a response within 72 hours. If confirmed, a fix release
 will be prepared and you will be credited in the changelog (unless you prefer
 to remain anonymous).

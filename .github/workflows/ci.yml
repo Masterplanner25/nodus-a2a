@@ -52,6 +52,8 @@ jobs:
           python -m pip install --quiet build twine
           python -m build
           python -m twine check dist/*
+          python -m zipfile -l dist/*.whl | grep -q 'nodus_a2a/py.typed' || { echo 'py.typed missing from the wheel'; exit 1; }
+          unzip -p dist/*.whl '*.dist-info/METADATA' | grep -qx 'License-Expression: MIT' || { echo 'License-Expression missing'; exit 1; }
 
       # Installed from the wheel, from /tmp so the checkout cannot shadow it.
       # - Stdlib only (design D1): the wheel declares no dependency.
