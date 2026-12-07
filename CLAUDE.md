@@ -30,9 +30,15 @@ cd C:\dev\nodus-a2a
 ```
 
 The language repo's `.venv` has this package installed editable. All tests are in
-`tests/test_a2a.py`. **There is no CI in this repo**; a local run is the only check
-before merge. `ruff check .` is not clean today (one unused import in
-`nodus_a2a/deadletter.py`).
+`tests/test_a2a.py`.
+
+**CI** (`.github/workflows/ci.yml`, one job named `test`) runs on every push and PR:
+ruff 0.17.6 (rule set stated in `pyproject.toml`), mypy, pytest on 3.11, 3.12 and 3.13,
+a build plus `twine check`, and a smoke test of the installed wheel: it declares no
+dependency, every `__all__` name imports from it, and the README's Quick start runs and
+prints exactly the README's `Output:` block. Change one and the other in the same PR.
+`test` is the required status check on `main`; rename the job and the protection rule
+must change with it.
 
 ## Rules
 
@@ -42,8 +48,10 @@ before merge. `ruff check .` is not clean today (one unused import in
   to, and installing it over this package deleted `AgentCoordinator`,
   `AgentRegistry` and `DeadLetterService` with pip reporting success (NAME-COL-001).
   Renaming a distribution does not rename its module.
-- **Open issues #1 and #2 describe the wire adapter's handler**, not code in this repo:
-  they were filed here before the split. Work on them happens in `C:\dev\a2a-wire-pub`.
+- **Issues filed here about the wire adapter belong in nodus-a2a-wire**
+  (`C:\dev\a2a-wire-pub`). #1 and #2 were; they were transferred there (its #4 and #5)
+  and closed. Transfer, rather than fix here, anything about `A2AHttpServer`, Agent
+  Cards or tool dispatch.
 - `.gitignore` ignores `src/`, where the old adapter lived. Nothing in this package
   belongs there.
 - Old pre-split commits carry an `@ ` subject prefix; that is history, not a convention.
