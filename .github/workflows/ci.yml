@@ -77,7 +77,8 @@ jobs:
           import importlib.metadata as m
           import nodus_a2a
           assert '/tmp/wheel-venv/' in nodus_a2a.__file__, nodus_a2a.__file__
-          assert not m.requires('nodus-a2a'), m.requires('nodus-a2a')
+          required = [r for r in (m.requires('nodus-a2a') or []) if 'extra ==' not in r]
+          assert not required, f'stdlib only (D1), but requires {required}'
           for name in nodus_a2a.__all__:
               getattr(nodus_a2a, name)
           print('ok', len(nodus_a2a.__all__), 'names from', nodus_a2a.__file__)
