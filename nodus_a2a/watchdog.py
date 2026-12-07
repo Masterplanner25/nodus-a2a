@@ -12,8 +12,9 @@ logger = logging.getLogger(__name__)
 class StuckRunWatchdog:
     """Periodic check for delegations that have been in-flight too long.
 
-    Calls *on_stuck* for each run_id that exceeds *timeout_seconds*
-    without completing.
+    Calls *on_stuck* once for each run_id that exceeds *timeout_seconds*
+    without completing, and stops tracking it. Each tracked run ends exactly
+    once: either ``complete()`` returns True, or *on_stuck* fires (#10).
 
     Usage::
 
@@ -44,15 +45,27 @@ class StuckRunWatchdog:
             self._runs[run_id] = datetime.now(timezone.utc)
 
     def complete(self, run_id: str) -> bool:
-        """Stop tracking *run_id*. Returns True if it was tracked."""
+        """Stop tracking *run_id*.
+
+        Returns True if it was tracked, and False if it was not, including
+        when it was already reported stuck: *on_stuck* has run for it.
+        """
         with self._lock:
             return self._runs.pop(run_id, None) is not None
 
     def check_once(self) -> list[str]:
-        """Check for stuck runs and call *on_stuck* for each. Returns stuck IDs."""
+        """Report runs past the timeout: stop tracking each, then call *on_stuck*.
+
+        Returns the IDs reported by this scan. A run is reported once: it is
+        removed under the same lock that selects it, so the next scan does not
+        find it again (#10), and a concurrent ``complete()`` either wins (no
+        report) or returns False.
+        """
         threshold = datetime.now(timezone.utc) - timedelta(seconds=self._timeout)
         with self._lock:
             stuck = [rid for rid, started in self._runs.items() if started < threshold]
+            for run_id in stuck:
+                del self._runs[run_id]
         for run_id in stuck:
             try:
                 self._on_stuck(run_id)

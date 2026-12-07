@@ -178,8 +178,10 @@ Output:
 
 `check_once()` is a single scan. `start()` runs it every
 `check_interval_seconds` on a daemon thread; `stop()` ends that thread. A stuck
-run stays tracked, so `on_stuck` fires for it on every scan until `complete()`
-is called. Without `on_stuck`, stuck runs are logged as warnings.
+run is reported once: the scan stops tracking it and calls `on_stuck`, so each
+tracked run ends exactly once, either `complete()` returns `True` or `on_stuck`
+fires. A `complete()` after the report returns `False`. Call `track()` again to
+watch a re-dispatched run. Without `on_stuck`, stuck runs are logged as warnings.
 
 ---
 

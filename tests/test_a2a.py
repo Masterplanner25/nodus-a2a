@@ -266,6 +266,54 @@ def test_watchdog_check_once_detects_stuck():
     assert "run-1" in stuck
 
 
+# closes: #10
+def test_watchdog_reports_a_stuck_run_once():
+    stuck = []
+    w = StuckRunWatchdog(timeout_seconds=-1, on_stuck=stuck.append)
+    w.track("run-1")
+    time.sleep(0.01)
+    assert w.check_once() == ["run-1"]
+    assert w.check_once() == []
+    assert w.check_once() == []
+    assert stuck == ["run-1"]
+    assert len(w) == 0
+
+
+# closes: #10
+def test_watchdog_complete_after_the_report_returns_false():
+    w = StuckRunWatchdog(timeout_seconds=-1, on_stuck=lambda run_id: None)
+    w.track("run-1")
+    time.sleep(0.01)
+    w.check_once()
+    assert w.complete("run-1") is False
+
+
+# closes: #10
+def test_watchdog_retracking_a_run_watches_it_again():
+    stuck = []
+    w = StuckRunWatchdog(timeout_seconds=-1, on_stuck=stuck.append)
+    w.track("run-1")
+    time.sleep(0.01)
+    w.check_once()
+    w.track("run-1")                      # re-dispatched
+    time.sleep(0.01)
+    w.check_once()
+    assert stuck == ["run-1", "run-1"]
+
+
+# closes: #10
+def test_watchdog_thread_reports_once_across_many_scans():
+    stuck = []
+    w = StuckRunWatchdog(timeout_seconds=-1, check_interval_seconds=0.02, on_stuck=stuck.append)
+    w.track("run-1")
+    w.start()
+    try:
+        time.sleep(0.3)                   # about 15 scans
+    finally:
+        w.stop()
+    assert stuck == ["run-1"]
+
+
 def test_watchdog_check_not_stuck_within_timeout():
     stuck = []
     w = StuckRunWatchdog(timeout_seconds=9999, on_stuck=stuck.append)
