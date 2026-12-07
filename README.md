@@ -9,7 +9,7 @@ No external dependencies — stdlib only.
 It does not implement the A2A wire protocol (HTTP, Agent Card, tool dispatch);
 that is [`nodus-a2a-wire`](https://github.com/Masterplanner25/nodus-a2a-wire).
 
-> **Status:** v0.1.0 — published on [PyPI](https://pypi.org/project/nodus-a2a/).
+> **Status:** v0.2.0 — published on [PyPI](https://pypi.org/project/nodus-a2a/).
 
 ---
 

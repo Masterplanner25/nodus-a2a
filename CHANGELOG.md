@@ -9,6 +9,17 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+---
+
+## [0.2.0] — 2026-12-06
+
+**A minor, because two fixes change what callers get.** `decide_mode()` returns
+`DELEGATE`, not `LOCAL`, when the local agent is unregistered or `UNAVAILABLE` and
+another agent can take the work (#8). `StuckRunWatchdog` reports each stuck run once
+and stops tracking it, so `len()` drops and a later `complete()` returns `False` (#10).
+Also: `AgentCoordinator(event_bus=...)` is deprecated, since it was never used (#9);
+`on_record` failures are logged (#11); `py.typed`, packaging metadata, and CI.
+
 ### Added
 
 - **`py.typed`.** The package's annotations are now read by type checkers in projects
@@ -97,4 +108,5 @@ Initial release of the AgentCoordinator coordination layer.
 - **No external dependencies** — stdlib only (`threading`, `dataclasses`,
   `datetime`, `uuid`, `logging`).
 
+[0.2.0]: https://github.com/Masterplanner25/nodus-a2a/releases/tag/v0.2.0
 [0.1.0]: https://pypi.org/project/nodus-a2a/0.1.0/
