@@ -53,8 +53,11 @@ Stores entries in memory. For durable dead-letter persistence, back it with
 
 `check_once()` is a single scan, so the application can decide when to poll.
 `start()` instead runs it every `check_interval_seconds` (default 30) on a daemon
-thread until `stop()`. A stuck run stays tracked until `complete()`, so its
-`on_stuck` callback fires on every scan.
+thread until `stop()`. A stuck run is reported once: the scan removes it from
+tracking under the lock that selects it, then calls `on_stuck`. Each tracked run
+therefore ends exactly once, by `complete()` returning True or by `on_stuck`.
+Until #10 (0.2.0) a stuck run stayed tracked and `on_stuck` fired on every scan,
+so a recovering callback re-ran on the same run indefinitely.
 
 ---
 

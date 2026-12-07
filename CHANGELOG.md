@@ -38,6 +38,15 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `DEGRADED` agent still counts as able. **Not additive:** callers that relied on
   `LOCAL` in those cases now get `DELEGATE`.
 
+- **#10: `StuckRunWatchdog` reports each stuck run once.** `check_once()` left stuck
+  runs tracked, so every scan (every 30 s with `start()`) called `on_stuck` for the
+  same run again, and a callback that recovers, for example by re-dispatching or
+  dead-lettering, re-ran on it indefinitely. The scan now stops tracking a stuck run
+  under the lock that selects it, then calls `on_stuck`: each tracked run ends
+  exactly once, by `complete()` returning `True` or by `on_stuck`. **Not additive:**
+  a reported run no longer counts in `len()`, `complete()` on it returns `False`,
+  and code that relied on repeat calls must `track()` the run again.
+
 ---
 
 ## [0.1.0] — 2026-05-30
