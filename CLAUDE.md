@@ -75,7 +75,11 @@ version. `README.md` and `llms.txt` state it in prose.
 
 ## Repo mechanics
 
-- **Default branch is `main`**; it requires a PR. Branch, PR, the user merges.
+- **Default branch is `main`**, protected: a PR, the `test` check passing on an up-to-date
+  branch, admins included; no force-push or deletion. Branches delete on merge. Branch,
+  PR, the user merges.
+- **The package ships `py.typed`**: keep mypy clean, since consumers' type checkers read
+  these annotations.
 - Commit with the `Co-Authored-By: Claude <model you are running> <noreply@anthropic.com>`
   trailer.
 - A commit or PR body with `fix`/`close`/`resolve` before `#N` closes issue N on merge,

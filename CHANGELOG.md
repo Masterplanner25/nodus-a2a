@@ -9,6 +9,17 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`py.typed`.** The package's annotations are now read by type checkers in projects
+  that use it. mypy is clean on the package and runs in CI.
+
+### Changed
+
+- **Packaging metadata.** The license is an SPDX expression (`MIT`) with the license
+  file listed; Python 3.11, 3.12 and 3.13 are declared, as CI tests them; keywords,
+  `Typing :: Typed` and Changelog/Issues links are added.
+
 ---
 
 ## [0.1.0] — 2026-05-30

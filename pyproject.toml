@@ -7,9 +7,21 @@ name = "nodus-a2a"
 version = "0.1.0"
 description = "Agent-to-Agent coordination: registry, delegation, dead letter, and watchdog"
 authors = [{ name = "Shawn Knight" }]
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.11"
+keywords = ["agents", "multi-agent", "delegation", "coordination", "dead-letter", "watchdog", "nodus"]
+classifiers = [
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Libraries",
+  "Typing :: Typed",
+]
 dependencies = []
 
 [project.optional-dependencies]
@@ -18,10 +30,15 @@ dev = ["pytest>=8.0"]
 [project.urls]
 Homepage = "https://github.com/Masterplanner25/nodus-a2a"
 Repository = "https://github.com/Masterplanner25/nodus-a2a"
+Changelog = "https://github.com/Masterplanner25/nodus-a2a/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Masterplanner25/nodus-a2a/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["nodus_a2a*"]
+
+[tool.setuptools.package-data]
+nodus_a2a = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
