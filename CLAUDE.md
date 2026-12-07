@@ -63,9 +63,11 @@ version. `README.md` and `llms.txt` state it in prose.
 
 ## Release
 
+0.1.0 has no tag or GitHub release; 0.2.0 is the first with both (`v0.2.0`).
+
 1. `CHANGELOG.md` `[Unreleased]` → `[X.Y.Z] — date`; bump `pyproject.toml`.
 2. Run the suite. PR to `main` and merge it.
-3. From a clean tree, clear `dist/` (it holds the 0.1.0 build), then
+3. From a clean tree (a `git worktree add --detach` of the merge commit), clear `dist/`, then
    `python -m build` → `python -m twine check dist/*`.
 4. `python -m twine upload dist/nodus_a2a-X.Y.Z*` (account-scoped token in
    `~/.pypirc`). **Never write a token into any file in any repo.**
